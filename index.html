@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cantilever Beam Analysis Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <main class="canvas-container">
+            <canvas id="canvas3d"></canvas>
+            <div class="canvas-overlay-title">
+                <h1>Cantilever Beam Analysis</h1>
+            </div>
+            <div class="results-overlay glass-panel">
+                <h2>Analysis Results</h2>
+                <div class="result-item">
+                    <span class="result-label">Max Deflection (δ<sub>max</sub>)</span>
+                    <span class="result-value" id="res-deflection">0.00 mm</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Max Shear Force (V<sub>max</sub>)</span>
+                    <span class="result-value" id="res-shear">0.00 kN</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Max Bending Moment (M<sub>max</sub>)</span>
+                    <span class="result-value" id="res-moment">0.00 kNm</span>
+                </div>
+            </div>
+        </main>
+
+        <aside class="controls-panel glass-panel">
+            <div class="panel-header">
+                <h2>Parameters</h2>
+            </div>
+
+            <div class="control-section">
+                <h3>Beam Properties</h3>
+                <div class="input-group">
+                    <label for="beam-length">Length (L) [m]</label>
+                    <input type="number" id="beam-length" value="10" step="1" min="1">
+                </div>
+                <div class="input-group">
+                    <label for="beam-e">Young's Modulus (E) [GPa]</label>
+                    <input type="number" id="beam-e" value="200" step="10" min="1">
+                </div>
+                <div class="input-group">
+                    <label for="beam-i">Moment of Inertia (I) [m⁴ × 10⁻⁶]</label>
+                    <input type="number" id="beam-i" value="100" step="10" min="1">
+                </div>
+            </div>
+
+            <div class="control-section">
+                <div class="loads-header">
+                    <h3>Point Loads</h3>
+                    <button id="add-load-btn" class="btn-primary">+ Add Load</button>
+                </div>
+                <div id="loads-container">
+                </div>
+            </div>
+
+            <div class="control-section charts-section">
+                <h3>Diagrams</h3>
+                <div class="chart-container">
+                    <canvas id="sfdChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="bmdChart"></canvas>
+                </div>
+            </div>
+        </aside>
+    </div>
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+          }
+        }
+    </script>
+    <script type="module" src="solver.js"></script>
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
