@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { BeamSolver } from './solver.js';
+import { BeamSolver } from './solver.js?v=2';
 
 const solver = new BeamSolver();
 const loadColors = [0xEF4444, 0x3B82F6, 0x10B981, 0xF59E0B, 0x8B5CF6, 0xEC4899, 0x14B8A6];
@@ -11,12 +11,10 @@ const btnAddLoad = document.getElementById('add-load-btn');
 const loadsContainer = document.getElementById('loads-container');
 
 const inputL = document.getElementById('beam-length');
-const inputE = document.getElementById('beam-e');
-const inputI = document.getElementById('beam-i');
 
-const resDeflection = document.getElementById('res-deflection');
-const resShear = document.getElementById('res-shear');
-const resMoment = document.getElementById('res-moment');
+const resReactionForce = document.getElementById('res-reaction-force');
+const resReactionMoment = document.getElementById('res-reaction-moment');
+const criticalPointsBody = document.getElementById('critical-points-body');
 
 const canvas = document.getElementById('canvas3d');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -177,7 +175,7 @@ btnAddLoad.addEventListener('click', () => {
 });
 
 
-[inputL, inputE, inputI].forEach(el => {
+[inputL].forEach(el => {
     el.addEventListener('input', () => {
         const l = parseFloat(inputL.value) || 1;
         loads.forEach(load => {
@@ -191,14 +189,24 @@ btnAddLoad.addEventListener('click', () => {
 });
 
 function updateAnalysis() {
-    solver.setProperties(inputL.value, inputE.value, inputI.value);
+    solver.setProperties(inputL.value);
     solver.setLoads(loads);
 
     const data = solver.generateData();
 
-    resDeflection.innerText = `${data.maxValues.deflection.toFixed(2)} mm`;
-    resShear.innerText = `${data.maxValues.shear.toFixed(2)} kN`;
-    resMoment.innerText = `${data.maxValues.moment.toFixed(2)} kNm`;
+    resReactionForce.innerText = `${data.reactions.force.toFixed(2)} kN`;
+    resReactionMoment.innerText = `${data.reactions.moment.toFixed(2)} kNm`;
+
+    criticalPointsBody.innerHTML = '';
+    data.criticalPointsData.forEach(cp => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${cp.location}</td>
+            <td>${cp.shear.toFixed(2)}</td>
+            <td>${cp.moment.toFixed(2)}</td>
+        `;
+        criticalPointsBody.appendChild(tr);
+    });
 
     sfdChart.data.labels = data.xData.map(x => x.toFixed(2));
     sfdChart.data.datasets[0].data = data.shearData;

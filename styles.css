@@ -39,6 +39,7 @@ h1 {
     font-weight: 700;
     background: linear-gradient(to right, #fff, #94A3B8);
     -webkit-background-clip: text;
+    background-clip: text;
     color: transparent;
 }
 
@@ -65,8 +66,16 @@ p {
 
 .app-container {
     display: flex;
+    flex-direction: column;
     height: 100vh;
     width: 100vw;
+    position: relative;
+}
+
+.top-section {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
     position: relative;
 }
 
@@ -99,46 +108,69 @@ p {
     box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
 }
 
-.results-overlay {
-    position: absolute;
-    bottom: 2rem;
-    left: 2rem;
-    padding: 1.5rem;
-    border-radius: var(--panel-border-radius);
-    min-width: 300px;
-    z-index: 10;
-}
-
-.result-item {
+.bottom-panel {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
+    flex: 0 0 35vh;
+    border-top: 1px solid var(--border-color);
+    padding: 1.5rem;
+    gap: 1.5rem;
+    overflow-y: auto;
 }
 
-.result-item:last-child {
+.analysis-table-container {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+.reactions-box {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 1rem;
+    border-radius: var(--input-border-radius);
+    margin-bottom: 1rem;
+}
+
+.reactions-box p {
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.reactions-box p:last-child {
     margin-bottom: 0;
-    padding-bottom: 0;
-    border-bottom: none;
 }
 
-.result-label {
+.critical-points-table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 0.85rem;
-    color: var(--text-secondary);
 }
 
-.result-value {
-    font-size: 1rem;
+.critical-points-table th, .critical-points-table td {
+    padding: 0.6rem;
+    text-align: left;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.critical-points-table th {
+    color: var(--text-secondary);
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    color: var(--accent-secondary);
+}
+
+.critical-points-table td {
+    color: var(--text-primary);
+}
+
+.analysis-charts-container {
+    flex: 1;
+    display: flex;
+    gap: 1.5rem;
 }
 
 .controls-panel {
     width: 380px;
-    height: 100vh;
+    height: 100%;
     overflow-y: auto;
     border-left: 1px solid var(--border-color);
     display: flex;
@@ -147,17 +179,22 @@ p {
     z-index: 20;
 }
 
-.controls-panel::-webkit-scrollbar {
+::-webkit-scrollbar {
     width: 6px;
+    height: 6px;
 }
 
-.controls-panel::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
     background: transparent;
 }
 
-.controls-panel::-webkit-scrollbar-thumb {
+::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.2);
     border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
 }
 
 .control-section {
@@ -295,16 +332,11 @@ p {
 }
 
 .chart-container {
+    flex: 1;
     background: rgba(0, 0, 0, 0.3);
     border-radius: var(--input-border-radius);
-    padding: 0.5rem;
-    margin-bottom: 1rem;
-    height: 160px;
-    width: 100%;
-}
-
-.chart-container:last-child {
-    margin-bottom: 0;
+    padding: 1rem;
+    height: 100%;
 }
 
 /* Responsive Design */
@@ -319,11 +351,16 @@ p {
         height: auto;
     }
 
+    .top-section {
+        flex-direction: column;
+        flex: none;
+    }
+
     .canvas-container {
         flex: none;
-        height: 60vh;
+        height: 50vh;
         width: 100%;
-        min-height: 400px;
+        min-height: 300px;
     }
 
     .controls-panel {
@@ -335,10 +372,23 @@ p {
         padding: 1rem;
     }
 
-    .results-overlay {
-        position: static;
-        margin: 1rem;
-        min-width: 0;
+    .bottom-panel {
+        flex-direction: column;
+        height: auto;
+        flex: none;
+    }
+    
+    .analysis-table-container {
+        flex: none;
+    }
+
+    .analysis-charts-container {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .chart-container {
+        height: 250px;
     }
 
     .canvas-overlay-title {

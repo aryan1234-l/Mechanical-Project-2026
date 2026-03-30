@@ -7,10 +7,10 @@ export class BeamSolver {
         this.numPoints = 100;
     }
 
-    setProperties(L, E_GPa, I_micro) {
+    setProperties(L) {
         this.length = parseFloat(L);
-        this.E = parseFloat(E_GPa) * 1e9;
-        this.I = parseFloat(I_micro) * 1e-6;
+        this.E = 200 * 1e9;
+        this.I = 100 * 1e-6;
     }
 
     setLoads(loadArray) {
@@ -97,6 +97,33 @@ export class BeamSolver {
             if (Math.abs(m_kNm) > Math.abs(maxMoment)) maxMoment = Math.abs(m_kNm);
         }
 
+        let reactionForce = 0;
+        let reactionMoment = 0;
+        for (const load of this.loads) {
+            reactionForce += load.magnitude;
+            reactionMoment += load.magnitude * load.position;
+        }
+
+        let criticalPointsData = [];
+        
+        let res0 = this.solveAt(0);
+        criticalPointsData.push({ location: 'Fixed End (x=0)', x: 0, shear: res0.shear / 1000, moment: res0.moment / 1000 });
+
+        let loadedPositions = new Set(this.loads.map(l => l.position));
+        let sortedLoads = Array.from(loadedPositions).filter(p => p > 0 && p < this.length).sort((a, b) => a - b);
+        
+        for (const pos of sortedLoads) {
+            let resBefore = this.solveAt(pos - 0.0001);
+            criticalPointsData.push({ location: `Left of x=${pos.toFixed(2)}m`, x: pos, shear: resBefore.shear / 1000, moment: resBefore.moment / 1000 });
+            
+            let resAfter = this.solveAt(pos + 0.0001);
+            criticalPointsData.push({ location: `Right of x=${pos.toFixed(2)}m`, x: pos, shear: resAfter.shear / 1000, moment: resAfter.moment / 1000 });
+        }
+        
+        let resL = this.solveAt(this.length);
+        let labelL = loadedPositions.has(this.length) ? `Tip with Load (x=${this.length.toFixed(2)}m)` : `Free End (x=${this.length.toFixed(2)}m)`;
+        criticalPointsData.push({ location: labelL, x: this.length, shear: resL.shear / 1000, moment: resL.moment / 1000 });
+
         return {
             xData,
             deflectionData,
@@ -106,7 +133,12 @@ export class BeamSolver {
                 deflection: maxDeflection,
                 shear: maxShear,
                 moment: maxMoment
-            }
+            },
+            reactions: {
+                force: reactionForce / 1000,
+                moment: reactionMoment / 1000
+            },
+            criticalPointsData
         };
     }
 }
