@@ -221,7 +221,7 @@ p {
     margin-bottom: 0.4rem;
 }
 
-.input-group input {
+.input-group input, .input-group select {
     width: 100%;
     background: rgba(0, 0, 0, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -233,10 +233,15 @@ p {
     transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
 }
 
-.input-group input:focus {
+.input-group input:focus, .input-group select:focus {
     outline: none;
     border-color: var(--accent-primary);
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+}
+
+.input-group select option {
+    background: var(--bg-color-main);
+    color: #fff;
 }
 
 .loads-header {
@@ -339,7 +344,6 @@ p {
     height: 100%;
 }
 
-/* Responsive Design */
 @media (max-width: 768px) {
     body {
         overflow-y: auto;

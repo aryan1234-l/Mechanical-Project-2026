@@ -11,6 +11,14 @@ const btnAddLoad = document.getElementById('add-load-btn');
 const loadsContainer = document.getElementById('loads-container');
 
 const inputL = document.getElementById('beam-length');
+const loadUnitSelect = document.getElementById('load-unit');
+
+let currentUnit = 'kN';
+const unitMultipliers = {
+    'kN': 1000,
+    'N': 1,
+    'dyne': 1e-5
+};
 
 const resReactionForce = document.getElementById('res-reaction-force');
 const resReactionMoment = document.getElementById('res-reaction-moment');
@@ -74,8 +82,14 @@ const commonChartOptions = {
         legend: { display: false }
     },
     scales: {
-        x: { grid: { color: 'rgba(255,255,255,0.05)' } },
-        y: { grid: { color: 'rgba(255,255,255,0.05)' } }
+        x: { 
+            type: 'linear',
+            grid: { color: 'rgba(255,255,255,0.05)' },
+            title: { display: true, text: 'Position [m]', color: '#94A3B8' }
+        },
+        y: { 
+            grid: { color: 'rgba(255,255,255,0.05)' } 
+        }
     }
 };
 
@@ -128,8 +142,8 @@ function renderLoadsList() {
                     <input type="number" class="load-pos" data-id="${load.id}" value="${load.position}" step="0.5" min="0">
                 </div>
                 <div class="input-group">
-                    <label>Load (kN)</label>
-                    <input type="number" class="load-mag" data-id="${load.id}" value="${load.magnitude}" step="5">
+                    <label>Load (<span class="lbl-f-unit">${currentUnit}</span>)</label>
+                    <input type="number" class="load-mag" data-id="${load.id}" value="${parseFloat(load.magnitude.toFixed(5))}" step="5">
                 </div>
             </div>
             <button class="btn-remove-load" data-id="${load.id}">✕</button>
@@ -174,6 +188,32 @@ btnAddLoad.addEventListener('click', () => {
     updateAnalysis();
 });
 
+loadUnitSelect.addEventListener('change', (e) => {
+    const newUnit = e.target.value;
+    const oldMultiplier = unitMultipliers[currentUnit];
+    const newMultiplier = unitMultipliers[newUnit];
+    const conversionFactor = oldMultiplier / newMultiplier;
+
+    loads.forEach(l => {
+        l.magnitude = l.magnitude * conversionFactor;
+    });
+    
+    currentUnit = newUnit;
+
+    const forceLabel = currentUnit;
+    const momentLabel = currentUnit === 'dyne' ? 'dyne-m' : currentUnit + 'm';
+
+    document.querySelectorAll('.lbl-f-unit').forEach(el => el.innerText = forceLabel);
+    document.querySelectorAll('.lbl-m-unit').forEach(el => el.innerText = momentLabel);
+
+    sfdChart.options.plugins.title.text = `Shear Force (${forceLabel})`;
+    bmdChart.options.plugins.title.text = `Bending Moment (${momentLabel})`;
+    sfdChart.data.datasets[0].label = `Shear Force (${forceLabel})`;
+    bmdChart.data.datasets[0].label = `Bending Moment (${momentLabel})`;
+
+    renderLoadsList();
+    updateAnalysis();
+});
 
 [inputL].forEach(el => {
     el.addEventListener('input', () => {
@@ -190,12 +230,12 @@ btnAddLoad.addEventListener('click', () => {
 
 function updateAnalysis() {
     solver.setProperties(inputL.value);
-    solver.setLoads(loads);
+    solver.setLoads(loads, unitMultipliers[currentUnit]);
 
     const data = solver.generateData();
 
-    resReactionForce.innerText = `${data.reactions.force.toFixed(2)} kN`;
-    resReactionMoment.innerText = `${data.reactions.moment.toFixed(2)} kNm`;
+    resReactionForce.innerText = `${data.reactions.force.toFixed(2)}`;
+    resReactionMoment.innerText = `${data.reactions.moment.toFixed(2)}`;
 
     criticalPointsBody.innerHTML = '';
     data.criticalPointsData.forEach(cp => {
@@ -208,12 +248,10 @@ function updateAnalysis() {
         criticalPointsBody.appendChild(tr);
     });
 
-    sfdChart.data.labels = data.xData.map(x => x.toFixed(2));
-    sfdChart.data.datasets[0].data = data.shearData;
+    sfdChart.data.datasets[0].data = data.xData.map((x, i) => ({ x: parseFloat(x.toFixed(4)), y: data.shearData[i] }));
     sfdChart.update();
 
-    bmdChart.data.labels = data.xData.map(x => x.toFixed(2));
-    bmdChart.data.datasets[0].data = data.momentData;
+    bmdChart.data.datasets[0].data = data.xData.map((x, i) => ({ x: parseFloat(x.toFixed(4)), y: data.momentData[i] }));
     bmdChart.update();
 
     update3DScene(data);
@@ -231,17 +269,14 @@ function update3DScene(data) {
     camera.position.set(L / 2, L * 0.3, L * 1.5);
     controls.target.set(L / 2, 0, 0);
 
-    const profileSize = 0.5; // Visual size
+    const profileSize = 0.5;
     const geom = new THREE.BoxGeometry(L, profileSize, profileSize);
-    geom.translate(L / 2, 0, 0); // Origin at left end
+    geom.translate(L / 2, 0, 0);
     undeformedBeamMesh = new THREE.Mesh(geom, undeformedMat);
     beamGroup.add(undeformedBeamMesh);
 
-    // Deformed Shape (Line)
-    // We scale deflection for visibility (e.g., max deflection = 1 unit visually)
     let defScale = 1;
     if (data.maxValues.deflection > 0) {
-        // Target visual max deflection to be around 1/5th of beam length max, scaled suitably
         const maxVisualDeflection = Math.min(L * 0.2, 2.0);
         defScale = maxVisualDeflection / data.maxValues.deflection;
     }
@@ -249,26 +284,22 @@ function update3DScene(data) {
     const points = [];
     for (let i = 0; i < data.xData.length; i++) {
         const x = data.xData[i];
-        const y = -data.deflectionData[i] * defScale; // Downward
+        const y = -data.deflectionData[i] * defScale;
         points.push(new THREE.Vector3(x, y, 0));
     }
     const defGeom = new THREE.BufferGeometry().setFromPoints(points);
     deformedBeamMesh = new THREE.Line(defGeom, deformedLineMat);
     beamGroup.add(deformedBeamMesh);
 
-    // Loads Arrows
     loads.forEach(load => {
         const isNegative = load.magnitude < 0;
         const dir = new THREE.Vector3(0, isNegative ? 1 : -1, 0);
 
-        // Find deflection at this load position to originate arrow head there
         const resAtX = solver.solveAt(load.position);
         const yOffset = -(resAtX.deflection * 1000) * defScale;
 
-        // Visual magnitude scale using absolute value
         const length = Math.max(1, (Math.abs(load.magnitude) / 100) * 2);
 
-        // Calculate origin so the tip of the arrow touches the beam surface
         const surfaceY = yOffset + (isNegative ? -profileSize / 2 : profileSize / 2);
         const originY = isNegative ? surfaceY - length : surfaceY + length;
         const origin = new THREE.Vector3(load.position, originY, 0);
@@ -280,11 +311,9 @@ function update3DScene(data) {
         arrowHelpers.push(arrowHelper);
     });
 
-    // Horizontal Axis
     const axisY = -profileSize - 0.5;
     const axisMat = new THREE.LineBasicMaterial({ color: 0x94A3B8, opacity: 0.8, transparent: true });
 
-    // Line spanning length L
     const axisGeom = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, axisY, 0),
         new THREE.Vector3(L, axisY, 0)
@@ -293,7 +322,6 @@ function update3DScene(data) {
     beamGroup.add(axisLine);
     axisHelpers.push(axisLine);
 
-    // Ticks every 1 meter
     for (let i = 0; i <= L; i++) {
         const tickGeom = new THREE.BufferGeometry().setFromPoints([
             new THREE.Vector3(i, axisY + 0.1, 0),
@@ -304,7 +332,6 @@ function update3DScene(data) {
         axisHelpers.push(tickLine);
     }
 }
-// Handle window resize
 window.addEventListener('resize', () => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -313,14 +340,12 @@ window.addEventListener('resize', () => {
     camera.updateProjectionMatrix();
 });
 
-// Animation Loop
 function animate() {
     requestAnimationFrame(animate);
     controls.update();
     renderer.render(scene, camera);
 }
 
-// Initial Setup
 renderLoadsList();
 updateAnalysis();
 animate();

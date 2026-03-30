@@ -33,6 +33,14 @@
                         <label for="beam-length">Length (L) [m]</label>
                         <input type="number" id="beam-length" value="10" step="1" min="1">
                     </div>
+                    <div class="input-group">
+                        <label for="load-unit">Load Unit</label>
+                        <select id="load-unit" class="unit-select">
+                            <option value="kN" selected>Kilo Newton (kN)</option>
+                            <option value="N">Newton (N)</option>
+                            <option value="dyne">Dyne</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="control-section">
                     <div class="loads-header">
@@ -49,15 +57,15 @@
             <div class="analysis-table-container">
                 <h3>Reactions & Critical Points</h3>
                 <div class="reactions-box">
-                    <p><strong>Reaction Force (R<sub>y</sub>):</strong> <span id="res-reaction-force">0.00 kN</span></p>
-                    <p><strong>Reaction Moment (M<sub>R</sub>):</strong> <span id="res-reaction-moment">0.00 kNm</span></p>
+                    <p><strong>Reaction Force (R<sub>y</sub>):</strong> <span id="res-reaction-force">0.00</span> <span class="lbl-f-unit">kN</span></p>
+                    <p><strong>Reaction Moment (M<sub>R</sub>):</strong> <span id="res-reaction-moment">0.00</span> <span class="lbl-m-unit">kNm</span></p>
                 </div>
                 <table class="critical-points-table">
                     <thead>
                         <tr>
                             <th>Location</th>
-                            <th>Shear (V)</th>
-                            <th>Moment (M)</th>
+                            <th>Shear (<span class="lbl-f-unit">kN</span>)</th>
+                            <th>Moment (<span class="lbl-m-unit">kNm</span>)</th>
                         </tr>
                     </thead>
                     <tbody id="critical-points-body">

@@ -13,10 +13,11 @@ export class BeamSolver {
         this.I = 100 * 1e-6;
     }
 
-    setLoads(loadArray) {
+    setLoads(loadArray, unitMultiplier = 1000) {
+        this.unitMultiplier = unitMultiplier;
         this.loads = loadArray.map(l => ({
             position: parseFloat(l.position),
-            magnitude: parseFloat(l.magnitude) * 1000
+            magnitude: parseFloat(l.magnitude) * this.unitMultiplier
         }));
     }
 
@@ -79,6 +80,8 @@ export class BeamSolver {
         let maxShear = 0;
         let maxMoment = 0;
 
+        const um = this.unitMultiplier || 1000;
+
         for (const x of sortedPoints) {
             const res = this.solveAt(x);
             xData.push(x);
@@ -86,15 +89,15 @@ export class BeamSolver {
             const d_mm = res.deflection * 1000;
             deflectionData.push(d_mm);
 
-            const v_kN = res.shear / 1000;
-            shearData.push(v_kN);
+            const v_val = res.shear / um;
+            shearData.push(v_val);
 
-            const m_kNm = res.moment / 1000;
-            momentData.push(m_kNm);
+            const m_val = res.moment / um;
+            momentData.push(m_val);
 
             if (Math.abs(d_mm) > Math.abs(maxDeflection)) maxDeflection = Math.abs(d_mm);
-            if (Math.abs(v_kN) > Math.abs(maxShear)) maxShear = Math.abs(v_kN);
-            if (Math.abs(m_kNm) > Math.abs(maxMoment)) maxMoment = Math.abs(m_kNm);
+            if (Math.abs(v_val) > Math.abs(maxShear)) maxShear = Math.abs(v_val);
+            if (Math.abs(m_val) > Math.abs(maxMoment)) maxMoment = Math.abs(m_val);
         }
 
         let reactionForce = 0;
@@ -107,22 +110,22 @@ export class BeamSolver {
         let criticalPointsData = [];
         
         let res0 = this.solveAt(0);
-        criticalPointsData.push({ location: 'Fixed End (x=0)', x: 0, shear: res0.shear / 1000, moment: res0.moment / 1000 });
+        criticalPointsData.push({ location: 'Fixed End (x=0)', x: 0, shear: res0.shear / um, moment: res0.moment / um });
 
         let loadedPositions = new Set(this.loads.map(l => l.position));
         let sortedLoads = Array.from(loadedPositions).filter(p => p > 0 && p < this.length).sort((a, b) => a - b);
         
         for (const pos of sortedLoads) {
             let resBefore = this.solveAt(pos - 0.0001);
-            criticalPointsData.push({ location: `Left of x=${pos.toFixed(2)}m`, x: pos, shear: resBefore.shear / 1000, moment: resBefore.moment / 1000 });
+            criticalPointsData.push({ location: `Left of x=${pos.toFixed(2)}m`, x: pos, shear: resBefore.shear / um, moment: resBefore.moment / um });
             
             let resAfter = this.solveAt(pos + 0.0001);
-            criticalPointsData.push({ location: `Right of x=${pos.toFixed(2)}m`, x: pos, shear: resAfter.shear / 1000, moment: resAfter.moment / 1000 });
+            criticalPointsData.push({ location: `Right of x=${pos.toFixed(2)}m`, x: pos, shear: resAfter.shear / um, moment: resAfter.moment / um });
         }
         
         let resL = this.solveAt(this.length);
         let labelL = loadedPositions.has(this.length) ? `Tip with Load (x=${this.length.toFixed(2)}m)` : `Free End (x=${this.length.toFixed(2)}m)`;
-        criticalPointsData.push({ location: labelL, x: this.length, shear: resL.shear / 1000, moment: resL.moment / 1000 });
+        criticalPointsData.push({ location: labelL, x: this.length, shear: resL.shear / um, moment: resL.moment / um });
 
         return {
             xData,
@@ -135,8 +138,8 @@ export class BeamSolver {
                 moment: maxMoment
             },
             reactions: {
-                force: reactionForce / 1000,
-                moment: reactionMoment / 1000
+                force: reactionForce / um,
+                moment: reactionMoment / um
             },
             criticalPointsData
         };
